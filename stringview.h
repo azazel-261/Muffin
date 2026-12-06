@@ -1,0 +1,27 @@
+#ifndef MUFFIN_STRINGVIEW_H
+#define MUFFIN_STRINGVIEW_H
+
+#define SV_FMT "%.*s"
+#define SV_ARGS(sv) (int)((sv) -> len), ((sv) -> data)
+
+#include <stddef.h>
+
+// NOT NULL-TERMINATED
+typedef struct {
+    char *data;
+    size_t len;
+} StringView;
+
+// Literally just enter text in here to get a StringView
+StringView *sv_from_c_str(const char *sv);
+// Allocates memory and returns a null-terminated cstring
+char *sv_to_c_str(StringView *sv);
+// nullptr as data
+StringView *sv_empty();
+// Alloc a third stringView and populate it with data from the two arguments
+StringView *sv_concat(const StringView *first, const StringView *second);
+
+// Guess what this does
+void sv_free(StringView *sv);
+
+#endif
