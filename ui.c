@@ -3,6 +3,7 @@
 
 #include <ncurses.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "dynarray.h"
 #include "files.h"
@@ -29,16 +30,25 @@ void redraw_app(const AppContext *ctx) {
     Array *items = ctx -> currentDirContent;
 
     if (items) {
+        if (!items -> count) {
+            mvprintw(VIEWPORT_TOP_PADDING, VIEWPORT_LEFT_PADDING, "Nothing to see here...");
+        }
         for (int i = 0; i < items -> count && i + VERTICAL_VIEWPORT_DIFF < y; ++i) {
             int index = i + ctx -> scrollOffset;
-            StringView *dir_sv = *(StringView **)array_get_element(items, index);
-            char *dir_str = sv_to_c_str(dir_sv);
+            StringView *item_sv = *(StringView **)array_get_element(items, index);
+            StringView *abs_path = append_to_path(ctx -> currentDir, item_sv);
+            char *dir_str = sv_to_c_str(item_sv);
+            if (is_directory(abs_path)) {
+                attron(COLOR_PAIR(2));
+            }
             if (index == ctx -> selectionIndex) {
                 attron(COLOR_PAIR(1));
             }
             mvprintw(i + VIEWPORT_TOP_PADDING, VIEWPORT_LEFT_PADDING, dir_str);
             attroff(COLOR_PAIR(1));
+            attroff(COLOR_PAIR(2));
             free(dir_str);
+            sv_free(abs_path);
         }
     } else {
         mvprintw(3, 1, "Failed to open directory");
@@ -50,21 +60,23 @@ static void go_to_parent(AppContext *ctx) {
     sv_free(ctx -> currentDir);
     ctx -> currentDir = parent;
 
-    for (int i = 0; i < ctx -> currentDirContent -> count; ++i) {
-        sv_free(*(StringView **)array_get_element(ctx -> currentDirContent, i));
+    if (ctx -> currentDirContent) {
+        for (int i = 0; i < ctx -> currentDirContent -> count; ++i) {
+            sv_free(*(StringView **)array_get_element(ctx -> currentDirContent, i));
+        }
+        array_free(ctx -> currentDirContent);
     }
-    array_free(ctx -> currentDirContent);
 
     ctx -> currentDirContent = list_directory_content(ctx -> currentDir);
     ctx -> selectionIndex = 0;
     ctx -> scrollOffset = 0;
 }
 
-static void go_to_subdirectory(AppContext *ctx, StringView *dir) {
-    StringView *child = append_to_path(ctx -> currentDir, dir);
-    if (is_directory(child)) {
+static void open_item(AppContext *ctx, const StringView *child) {
+    StringView *child_path = append_to_path(ctx -> currentDir, child);
+    if (is_directory(child_path)) {
         sv_free(ctx -> currentDir);
-        ctx -> currentDir = child;
+        ctx -> currentDir = child_path;
         for (int i = 0; i < ctx -> currentDirContent -> count; ++i) {
             sv_free(*(StringView **)array_get_element(ctx -> currentDirContent, i));
         }
@@ -75,7 +87,12 @@ static void go_to_subdirectory(AppContext *ctx, StringView *dir) {
         ctx -> scrollOffset = 0;
         return;
     }
-    sv_free(child);
+    if (is_file(child_path)) {
+        char *cmd = malloc(strlen("xdg-open  &> /dev/null") + child_path -> len + 1);
+        sprintf(cmd, "xdg-open "SV_FMT" &> /dev/null", SV_ARGS(child_path));
+        int res = system(cmd);
+    }
+    sv_free(child_path);
 }
 
 static void scroll_to_selection(AppContext *ctx) {
@@ -116,7 +133,7 @@ void handle_interaction(int input, AppContext *ctx) {
         if (!ctx -> currentDirContent) return;
         void *child = array_get_element(ctx -> currentDirContent, ctx -> selectionIndex);
         if (!child) return;
-        go_to_subdirectory(ctx, *(StringView **)child);
+        open_item(ctx, *(StringView **)child);
     }
     else if (input == 'q') {
         ctx -> running = 0;

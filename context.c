@@ -7,7 +7,12 @@
 AppContext *context_init() {
     AppContext *ctx = malloc(sizeof(AppContext));
 
-    ctx -> currentDir = sv_from_c_str("/home/zya");
+    char *startDir = getenv("HOME");
+    if (!startDir) {
+        startDir = "/";
+    }
+
+    ctx -> currentDir = sv_from_c_str(startDir);
     ctx -> currentDirContent = list_directory_content(ctx -> currentDir);
 
     ctx -> selectionIndex = 0;

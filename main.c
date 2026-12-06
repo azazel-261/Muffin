@@ -1,11 +1,7 @@
 #include <ncurses.h>
-#include <stdlib.h>
 
 #include "context.h"
-#include "stringview.h"
 #include "ui.h"
-#include "dynarray.h"
-#include "files.h"
 
 int main() {
     AppContext *ctx = context_init();
@@ -15,9 +11,12 @@ int main() {
     start_color();
     use_default_colors();
     keypad(stdscr, 1);
+    curs_set(0);
 
     // Selection
     init_pair(1, COLOR_BLACK, COLOR_WHITE);
+    // Green for highlighting directories
+    init_pair(2, COLOR_GREEN, -1);
 
     while (ctx -> running) {
         redraw_app(ctx);

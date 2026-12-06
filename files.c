@@ -6,6 +6,7 @@
 #include <string.h>
 #include <libgen.h>
 #include <stdio.h>
+#include <errno.h>
 
 Array *list_directory_content(StringView *dir) {
     char *path = sv_to_c_str(dir);
@@ -37,18 +38,29 @@ Array *list_directory_content(StringView *dir) {
 int is_directory(StringView *dir) {
     char *path = sv_to_c_str(dir);
     DIR *directory = opendir(path);
-    const int isDir = directory ? 1 : 0;
     free(path);
-    if (isDir) closedir(directory);
-    return isDir;
+    if (directory) {
+        closedir(directory);
+        return 1;
+    }
+    if (errno == ENOENT) {
+        return 0;
+    }
+    return errno != ENOTDIR;
 }
 int is_file(StringView *dir) {
     char *path = sv_to_c_str(dir);
     FILE *file = fopen(path, "r");
     const int isFile = file ? 1 : 0;
     free(path);
-    if (isFile) fclose(file);
-    return isFile;
+    if (file) {
+        fclose(file);
+        return 1;
+    }
+    if (errno == ENOENT) {
+        return 0;
+    }
+    return errno != EISDIR;
 }
 
 StringView *get_parent_dir(StringView *current) {
