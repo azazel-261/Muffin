@@ -1,6 +1,5 @@
 #include "files.h"
 #include "stringview.h"
-#include "context.h"
 
 #include <dirent.h>
 #include <stdlib.h>

@@ -3,7 +3,7 @@
 
 #include "context.h"
 
-void redraw_app(const AppContext *context);
+void redraw_app(const AppContext *ctx);
 void handle_interaction(int input, AppContext *ctx);
 
 #endif //MUFFIN_UI_H

@@ -12,7 +12,12 @@ int main() {
 
     initscr();
     noecho();
+    start_color();
+    use_default_colors();
     keypad(stdscr, 1);
+
+    // Selection
+    init_pair(1, COLOR_BLACK, COLOR_WHITE);
 
     while (ctx -> running) {
         redraw_app(ctx);

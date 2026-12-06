@@ -11,6 +11,7 @@ AppContext *context_init() {
     ctx -> currentDirContent = list_directory_content(ctx -> currentDir);
 
     ctx -> selectionIndex = 0;
+    ctx -> scrollOffset = 0;
     ctx -> running = 1;
 
     return ctx;

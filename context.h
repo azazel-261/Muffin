@@ -7,7 +7,10 @@
 typedef struct {
     StringView *currentDir;
     Array *currentDirContent;
+
     int selectionIndex;
+    int scrollOffset;
+
     int running;
 } AppContext;
 
