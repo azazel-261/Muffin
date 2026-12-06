@@ -42,6 +42,19 @@ StringView *sv_concat(const StringView *first, const StringView *second) {
 
     return out;
 }
+StringView *sv_concat_c_str(const StringView *sv, const char *str) {
+    StringView *out = sv_empty();
+
+    const size_t str_len = strlen(str);
+
+    out -> len = sv -> len + str_len;
+    out -> data = malloc(sizeof(char) * out -> len);
+
+    memcpy(out -> data, sv -> data, sv -> len);
+    memcpy(out -> data + sv -> len, str, str_len);
+
+    return out;
+}
 
 void sv_free(StringView *sv) {
     if (!sv) return;

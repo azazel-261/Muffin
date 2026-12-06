@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <libgen.h>
+#include <stdio.h>
 
 Array *list_directory_content(StringView *dir) {
     char *path = sv_to_c_str(dir);
@@ -28,25 +29,45 @@ Array *list_directory_content(StringView *dir) {
         free(cstr);
     }
 
-    free(directory);
     free(path);
+    closedir(directory);
 
     return arr;
 }
 
-void go_to_parent(AppContext *ctx) {
-    char *currentDir = sv_to_c_str(ctx -> currentDir);
+int is_directory(StringView *dir) {
+    char *path = sv_to_c_str(dir);
+    DIR *directory = opendir(path);
+    const int isDir = directory ? 1 : 0;
+    free(path);
+    if (isDir) closedir(directory);
+    return isDir;
+}
+int is_file(StringView *dir) {
+    char *path = sv_to_c_str(dir);
+    FILE *file = fopen(path, "r");
+    const int isFile = file ? 1 : 0;
+    free(path);
+    if (isFile) fclose(file);
+    return isFile;
+}
+
+StringView *get_parent_dir(StringView *current) {
+    char *currentDir = sv_to_c_str(current);
     char *parent = dirname(currentDir);
-    sv_free(ctx -> currentDir);
 
-    ctx -> currentDir = sv_from_c_str(parent);
-
-    for (int i = 0; i < ctx -> currentDirContent -> count; ++i) {
-        sv_free(*(StringView **)array_get_element(ctx -> currentDirContent, i));
-    }
-    array_free(ctx -> currentDirContent);
-
-    ctx -> currentDirContent = list_directory_content(ctx -> currentDir);
+    StringView *parentSv = sv_from_c_str(parent);
 
     free(parent);
+    return parentSv;
+}
+StringView *append_to_path(const StringView *current, const StringView *child) {
+    StringView *path = current -> data[current -> len - 1] != '/'
+    ? sv_concat_c_str(current, "/")
+    : sv_concat_c_str(current, "");
+    StringView *childDir = sv_concat(path, child);
+
+    sv_free(path);
+
+    return childDir;
 }
