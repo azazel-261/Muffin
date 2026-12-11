@@ -47,7 +47,7 @@ int is_directory(const StringView *dir) {
     free(path);
     return isDir;
 }
-int is_file(StringView *dir) {
+int is_file(const StringView *dir) {
     struct stat path_stat;
     char *path = sv_to_c_str(dir);
     if (stat(path, &path_stat)) return 0;
@@ -56,6 +56,8 @@ int is_file(StringView *dir) {
 }
 
 StringView *get_parent_dir(const StringView *current) {
+    if (!is_directory(current)) return sv_from_c_str("/");
+
     char *currentDir = sv_to_c_str(current);
     char *parent = dirname(currentDir);
 

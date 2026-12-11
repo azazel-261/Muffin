@@ -27,16 +27,13 @@ void path_menu_handle_interaction(const int input, AppContext *ctx) {
         inputPath -> data = malloc(sizeof(char) * inputPath -> len);
         memcpy(inputPath -> data, pm_ctx -> path -> items, inputPath -> len);
 
-        StringView *newPath = get_absolute_path(inputPath);
-        sv_free(inputPath);
-
         /*if (!is_directory(newPath)) {
             sv_free(newPath);
             newPath = sv_from_c_str("/");
         }*/
 
         sv_free(ctx -> currentDir);
-        ctx -> currentDir = newPath;
+        ctx -> currentDir = inputPath;
         pm_context_free(pm_ctx);
 
         if (ctx -> currentDirContent) {
@@ -60,10 +57,7 @@ void path_menu_handle_interaction(const int input, AppContext *ctx) {
         array_pop_element(pm_ctx -> path);
     }
     else if (is_valid_path_character(input)) {
-        // TODO: figure out how to avoid stuff like arrow keys
         array_push_element(pm_ctx -> path, &input);
-        move(/*1, pm_ctx -> path -> count + 1*/0, 0);
-        refresh();
     }
 }
 void path_menu_draw(AppContext *ctx) {
@@ -77,4 +71,6 @@ void path_menu_draw(AppContext *ctx) {
 
     mvwhline(stdscr, 2, VIEWPORT_LEFT_PADDING, '-', x - HORIZONTAL_VIEWPORT_DIFF);
 
+    // Leave this at the very end to display the typing indicator properly
+    move(1, (int)pm_ctx -> path -> count + 1);
 }
