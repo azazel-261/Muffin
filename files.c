@@ -6,9 +6,13 @@
 #include <string.h>
 #include <libgen.h>
 #include <stdio.h>
-#include <errno.h>
+#include <sys/stat.h>
 
-Array *list_directory_content(StringView *dir) {
+int is_valid_path_character(const int c) {
+    return c > 32 && c < 127;
+}
+
+Array *list_directory_content(const StringView *dir) {
     char *path = sv_to_c_str(dir);
     DIR *directory = opendir(path);
 
@@ -35,35 +39,23 @@ Array *list_directory_content(StringView *dir) {
     return arr;
 }
 
-int is_directory(StringView *dir) {
+int is_directory(const StringView *dir) {
+    struct stat path_stat;
     char *path = sv_to_c_str(dir);
-    DIR *directory = opendir(path);
+    if (stat(path, &path_stat)) return 0;
+    const int isDir = S_ISDIR(path_stat.st_mode);
     free(path);
-    if (directory) {
-        closedir(directory);
-        return 1;
-    }
-    if (errno == ENOENT) {
-        return 0;
-    }
-    return errno != ENOTDIR;
+    return isDir;
 }
 int is_file(StringView *dir) {
+    struct stat path_stat;
     char *path = sv_to_c_str(dir);
-    FILE *file = fopen(path, "r");
-    const int isFile = file ? 1 : 0;
-    free(path);
-    if (file) {
-        fclose(file);
-        return 1;
-    }
-    if (errno == ENOENT) {
-        return 0;
-    }
-    return errno != EISDIR;
+    if (stat(path, &path_stat)) return 0;
+    const int isFile = S_ISREG(path_stat.st_mode);
+    return isFile;
 }
 
-StringView *get_parent_dir(StringView *current) {
+StringView *get_parent_dir(const StringView *current) {
     char *currentDir = sv_to_c_str(current);
     char *parent = dirname(currentDir);
 
@@ -81,4 +73,14 @@ StringView *append_to_path(const StringView *current, const StringView *child) {
     sv_free(path);
 
     return childDir;
+}
+StringView *get_absolute_path(const StringView *path) {
+    char *path_str = sv_to_c_str(path);
+    char *abs = realpath(path_str, NULL);
+    StringView *sv_abs = sv_from_c_str(abs);
+
+    free(path_str);
+    free(abs);
+
+    return sv_abs;
 }

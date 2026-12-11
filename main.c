@@ -1,7 +1,7 @@
 #include <ncurses.h>
 
 #include "context.h"
-#include "ui.h"
+#include "main_menu.h"
 
 int main() {
     AppContext *ctx = context_init();
@@ -19,9 +19,10 @@ int main() {
     init_pair(2, COLOR_GREEN, -1);
 
     while (ctx -> running) {
-        redraw_app(ctx);
+        erase();
+        ctx -> uiDrawer(ctx);
         int input = wgetch(stdscr);
-        handle_interaction(input, ctx);
+        ctx -> interactionHandler(input, ctx);
     }
 
     clear();

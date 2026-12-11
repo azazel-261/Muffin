@@ -3,6 +3,7 @@
 #include "context.h"
 #include "stringview.h"
 #include "files.h"
+#include "main_menu.h"
 
 AppContext *context_init() {
     AppContext *ctx = malloc(sizeof(AppContext));
@@ -14,6 +15,10 @@ AppContext *context_init() {
 
     ctx -> currentDir = sv_from_c_str(startDir);
     ctx -> currentDirContent = list_directory_content(ctx -> currentDir);
+    ctx -> interactionHandler = main_menu_handle_interaction;
+    ctx -> uiDrawer = main_menu_draw;
+
+    ctx -> extraContext = NULL;
 
     ctx -> selectionIndex = 0;
     ctx -> scrollOffset = 0;
@@ -23,10 +28,13 @@ AppContext *context_init() {
 }
 
 void context_free(AppContext *ctx) {
-    sv_free(ctx -> currentDir);
-    for (int i = 0; i < ctx -> currentDirContent -> count; ++i) {
-        sv_free(*(StringView **)array_get_element(ctx -> currentDirContent, i));
+    if (!ctx) return;
+    if (ctx -> currentDir) sv_free(ctx -> currentDir);
+    if (ctx -> currentDirContent) {
+        for (int i = 0; i < ctx -> currentDirContent -> count; ++i) {
+            sv_free(*(StringView **)array_get_element(ctx -> currentDirContent, i));
+        }
+        array_free(ctx -> currentDirContent);
     }
-    array_free(ctx -> currentDirContent);
     free(ctx);
 }

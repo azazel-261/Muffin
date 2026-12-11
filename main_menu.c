@@ -1,4 +1,4 @@
-#include "ui.h"
+#include "main_menu.h"
 #include "stringview.h"
 
 #include <ncurses.h>
@@ -7,18 +7,9 @@
 
 #include "dynarray.h"
 #include "files.h"
+#include "path_menu.h"
 
-#define VIEWPORT_TOP_PADDING 3
-#define VIEWPORT_BOTTOM_PADDING 1
-#define VIEWPORT_LEFT_PADDING 1
-#define VIEWPORT_RIGHT_PADDING 1
-
-#define VERTICAL_VIEWPORT_DIFF (VIEWPORT_BOTTOM_PADDING + VIEWPORT_TOP_PADDING)
-#define HORIZONTAL_VIEWPORT_DIFF (VIEWPORT_LEFT_PADDING + VIEWPORT_RIGHT_PADDING)
-
-void redraw_app(const AppContext *ctx) {
-    erase();
-
+void main_menu_draw(AppContext *ctx) {
     wborder(stdscr, '|', '|', '-', '-', '+', '+', '+', '+');
     mvprintw(1, 1, ""SV_FMT"", SV_ARGS(ctx -> currentDir));
 
@@ -38,7 +29,7 @@ void redraw_app(const AppContext *ctx) {
             StringView *item_sv = *(StringView **)array_get_element(items, index);
             StringView *abs_path = append_to_path(ctx -> currentDir, item_sv);
             char *dir_str = sv_to_c_str(item_sv);
-            if (is_directory(abs_path)) {
+            if (is_file(abs_path)) {
                 attron(COLOR_PAIR(2));
             }
             if (index == ctx -> selectionIndex) {
@@ -108,7 +99,7 @@ static void scroll_to_selection(AppContext *ctx) {
     }
 }
 
-void handle_interaction(int input, AppContext *ctx) {
+void main_menu_handle_interaction(int input, AppContext *ctx) {
     if (!ctx) {
         printf("FATAL: application context is lost\n");
         exit(-1);
@@ -134,6 +125,12 @@ void handle_interaction(int input, AppContext *ctx) {
         void *child = array_get_element(ctx -> currentDirContent, ctx -> selectionIndex);
         if (!child) return;
         open_item(ctx, *(StringView **)child);
+    }
+    else if (input == '\n') {
+        ctx -> extraContext = pm_context_init();
+        ctx -> uiDrawer = path_menu_draw;
+        ctx -> interactionHandler = path_menu_handle_interaction;
+        curs_set(1);
     }
     else if (input == 'q') {
         ctx -> running = 0;

@@ -15,13 +15,15 @@ typedef struct {
 // Literally just enter text in here to get a StringView
 StringView *sv_from_c_str(const char *sv);
 // Allocates memory and returns a null-terminated cstring
-char *sv_to_c_str(StringView *sv);
+char *sv_to_c_str(const StringView *sv);
 // nullptr as data
 StringView *sv_empty();
 // Alloc a third stringView and populate it with data from the two arguments
 StringView *sv_concat(const StringView *first, const StringView *second);
 // Allocates a new stringView that concats the provided one with the cstring
 StringView *sv_concat_c_str(const StringView *sv, const char *str);
+// Allocates a stringview that copies the visible part of the argument
+StringView *cv_copy(const StringView *src);
 
 // Guess what this does
 void sv_free(StringView *sv);

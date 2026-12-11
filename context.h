@@ -4,9 +4,14 @@
 #include "stringview.h"
 #include "dynarray.h"
 
-typedef struct {
+typedef struct AppContext {
     StringView *currentDir;
     Array *currentDirContent;
+
+    void (*interactionHandler)(int, struct AppContext *);
+    void (*uiDrawer)(struct AppContext *);
+
+    void *extraContext;
 
     int selectionIndex;
     int scrollOffset;

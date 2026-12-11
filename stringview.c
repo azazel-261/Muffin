@@ -5,7 +5,8 @@
 #include <string.h>
 
 StringView *sv_from_c_str(const char *const src) {
-    StringView *sv = malloc(sizeof(StringView));
+    StringView *sv = sv_empty();
+    if (!src) return sv;
 
     sv -> len = strlen(src);
     sv -> data = malloc(sizeof(char) * sv -> len);
@@ -15,7 +16,7 @@ StringView *sv_from_c_str(const char *const src) {
     return sv;
 }
 
-char *sv_to_c_str(StringView *sv) {
+char *sv_to_c_str(const StringView *sv) {
     if (!sv) return NULL;
     char *str = malloc(sizeof(char) * (sv -> len + 1));
     memcpy(str, sv -> data, sv -> len);
@@ -29,6 +30,13 @@ StringView *sv_empty() {
     sv -> len = 0;
     sv -> data = NULL;
 
+    return sv;
+}
+StringView *cv_copy(const StringView *src) {
+    StringView *sv = malloc(sizeof(StringView));
+    sv -> len = src -> len;
+    sv -> data = malloc(sizeof(char) * sv -> len);
+    memcpy(sv -> data, src -> data, sv -> len);
     return sv;
 }
 StringView *sv_concat(const StringView *first, const StringView *second) {
