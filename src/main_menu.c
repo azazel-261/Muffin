@@ -1,14 +1,14 @@
-#include "main_menu.h"
-#include "stringview.h"
+#include "include/main_menu.h"
 
 #include <ncurses.h>
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
 
-#include "dynarray.h"
-#include "files.h"
-#include "path_menu.h"
+#include "include/dynarray.h"
+#include "include/files.h"
+#include "include/path_menu.h"
+#include "include/stringview.h"
 
 void main_menu_draw(AppContext *ctx) {
     wborder(stdscr, '|', '|', '-', '-', '+', '+', '+', '+');

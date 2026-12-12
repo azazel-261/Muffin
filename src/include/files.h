@@ -1,7 +1,6 @@
 #ifndef MUFFIN_FILES_H
 #define MUFFIN_FILES_H
 
-#include "context.h"
 #include "dynarray.h"
 #include "stringview.h"
 

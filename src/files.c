@@ -1,5 +1,4 @@
-#include "files.h"
-#include "stringview.h"
+#include "include/files.h"
 
 #include <dirent.h>
 #include <stdlib.h>
@@ -7,6 +6,8 @@
 #include <libgen.h>
 #include <stdio.h>
 #include <sys/stat.h>
+
+#include "include/stringview.h"
 
 int is_valid_path_character(const int c) {
     return c >= 32 && c < 127;

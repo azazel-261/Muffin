@@ -1,9 +1,9 @@
 #include <stdlib.h>
 
-#include "context.h"
-#include "stringview.h"
-#include "files.h"
-#include "main_menu.h"
+#include "include/context.h"
+#include "include/stringview.h"
+#include "include/files.h"
+#include "include/main_menu.h"
 
 AppContext *context_init() {
     AppContext *ctx = malloc(sizeof(AppContext));
@@ -17,6 +17,9 @@ AppContext *context_init() {
     ctx -> currentDirContent = list_directory_content(ctx -> currentDir);
     ctx -> interactionHandler = main_menu_handle_interaction;
     ctx -> uiDrawer = main_menu_draw;
+
+    ctx -> markedForCopy = array_create(sizeof(StringView *), 0);
+    ctx -> markedForCut = array_create(sizeof(StringView *), 0);
 
     ctx -> extraContext = NULL;
 

@@ -13,7 +13,7 @@ typedef struct {
 } StringView;
 
 // Literally just enter text in here to get a StringView
-StringView *sv_from_c_str(const char *sv);
+StringView *sv_from_c_str(const char *src);
 // Allocates memory and returns a null-terminated cstring
 char *sv_to_c_str(const StringView *sv);
 // nullptr as data

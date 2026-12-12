@@ -1,12 +1,12 @@
-#include "path_menu.h"
+#include "include/path_menu.h"
 
 #include <ctype.h>
 #include <ncurses.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "main_menu.h"
-#include "files.h"
+#include "include/main_menu.h"
+#include "include/files.h"
 
 PathMenuContext *pm_context_init() {
     PathMenuContext *pm_ctx = malloc(sizeof(PathMenuContext));

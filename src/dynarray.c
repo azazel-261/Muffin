@@ -1,10 +1,10 @@
-#include "dynarray.h"
+#include "include/dynarray.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "stringview.h"
+#include "include/stringview.h"
 
 Array *array_create(size_t item_size, size_t capacity) {
     Array *array = malloc(sizeof(Array));
