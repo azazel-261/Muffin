@@ -7,6 +7,7 @@
 
 #include "include/main_menu.h"
 #include "include/files.h"
+#include "include/ui.h"
 
 PathMenuContext *pm_context_init() {
     PathMenuContext *pm_ctx = malloc(sizeof(PathMenuContext));

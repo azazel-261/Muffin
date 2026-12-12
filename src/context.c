@@ -39,5 +39,17 @@ void context_free(AppContext *ctx) {
         }
         array_free(ctx -> currentDirContent);
     }
+    if (ctx -> markedForCopy) {
+        for (int i = 0; i < ctx -> markedForCopy -> count; ++i) {
+            sv_free(*(StringView **)array_get_element(ctx -> markedForCopy, i));
+        }
+        array_free(ctx -> markedForCopy);
+    }
+    if (ctx -> markedForCut) {
+        for (int i = 0; i < ctx -> markedForCut -> count; ++i) {
+            sv_free(*(StringView **)array_get_element(ctx -> markedForCut, i));
+        }
+        array_free(ctx -> markedForCut);
+    }
     free(ctx);
 }

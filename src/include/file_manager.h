@@ -4,11 +4,11 @@
 #include "stringview.h"
 #include "context.h"
 
-void markForCopy(AppContext *ctx, StringView *file);
-void markForCut(AppContext *ctx, StringView *file);
+void mark_for_copy(const AppContext *ctx, StringView *file);
+void mark_for_cut(const AppContext *ctx, StringView *file);
 
-void pasteMarked(AppContext *ctx, StringView *dest);
+void paste_marked(AppContext *ctx, StringView *dest);
 
-void clearMarked(AppContext *ctx);
+void clear_marked(const AppContext *ctx);
 
 #endif

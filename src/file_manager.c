@@ -1,13 +1,13 @@
 #include "include/file_manager.h"
 
-void markForCopy(AppContext *ctx, StringView *file) {
+void mark_for_copy(const AppContext *ctx, StringView *file) {
     for (int i = 0; i < ctx -> markedForCopy -> count; ++i) {
         const StringView *mark = *(StringView **)array_get_element(ctx -> markedForCopy, i);
         if (!sv_cmp(file, mark)) return;
     }
     array_push_element(ctx -> markedForCopy, &file);
 }
-void markForCut(AppContext *ctx, StringView *file) {
+void mark_for_cut(const AppContext *ctx, StringView *file) {
     for (int i = 0; i < ctx -> markedForCut -> count; ++i) {
         const StringView *mark = *(StringView **)array_get_element(ctx -> markedForCut, i);
         if (!sv_cmp(file, mark)) return;
@@ -15,11 +15,11 @@ void markForCut(AppContext *ctx, StringView *file) {
     array_push_element(ctx -> markedForCut, &file);
 }
 
-void pasteMarked(AppContext *ctx, StringView *dest) {
+void paste_marked(AppContext *ctx, StringView *dest) {
     // TODO: copy and move files
 }
 
-void clearMarked(AppContext *ctx) {
+void clear_marked(const AppContext *ctx) {
     for (int i = 0; i < ctx -> markedForCopy -> count; ++i) {
         StringView *mark = *(StringView **)array_get_element(ctx -> markedForCopy, i);
         sv_free(mark);

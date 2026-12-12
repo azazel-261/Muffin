@@ -9,6 +9,8 @@
 #include "include/files.h"
 #include "include/path_menu.h"
 #include "include/stringview.h"
+#include "include/file_manager.h"
+#include "include/ui.h"
 
 void main_menu_draw(AppContext *ctx) {
     wborder(stdscr, '|', '|', '-', '-', '+', '+', '+', '+');
@@ -20,6 +22,18 @@ void main_menu_draw(AppContext *ctx) {
     sv_free(currentDirTrunc);
 
     mvwhline(stdscr, 2, VIEWPORT_LEFT_PADDING, '-', x - HORIZONTAL_VIEWPORT_DIFF);
+    mvwhline(stdscr, y - 3, VIEWPORT_LEFT_PADDING, '-', x - HORIZONTAL_VIEWPORT_DIFF);
+
+    char statusLine[256];
+    sprintf(statusLine, "C: %zu X: %zu [H] - Help",
+        ctx -> markedForCopy -> count,
+        ctx -> markedForCut -> count);
+
+    StringView *statusSv = sv_from_c_str(statusLine);
+    StringView *statusSvTrunc = sv_truncate_right(statusSv, x - HORIZONTAL_VIEWPORT_DIFF, "...");
+    sv_free(statusSv);
+    mvprintw(y - 2, 1, ""SV_FMT"", SV_ARGS(statusSvTrunc));
+    sv_free(statusSvTrunc);
 
     Array *items = ctx -> currentDirContent;
 
@@ -56,9 +70,7 @@ void main_menu_draw(AppContext *ctx) {
                 mvprintw(3, 1, "Failed to open directory: not a directory");
                 break;
             default:
-                char error[256];
-                sprintf(error, "Failed to open directory, error code: %d", errno);
-                mvprintw(3, 1, error);
+                mvprintw(3, 1, "Failed to open directory, error code: %d", errno);
                 break;
         }
     }
@@ -81,8 +93,8 @@ static void go_to_parent(AppContext *ctx) {
     ctx -> scrollOffset = 0;
 }
 
-static void open_item(AppContext *ctx, const StringView *child) {
-    StringView *child_path = append_to_path(ctx -> currentDir, child);
+static void open_item(AppContext *ctx, const StringView *selection) {
+    StringView *child_path = append_to_path(ctx -> currentDir, selection);
     if (is_directory(child_path)) {
         sv_free(ctx -> currentDir);
         ctx -> currentDir = child_path;
@@ -102,6 +114,24 @@ static void open_item(AppContext *ctx, const StringView *child) {
         int res = system(cmd);
     }
     sv_free(child_path);
+}
+
+static void mark_selected_for_copy(AppContext *ctx, const StringView *selection) {
+    StringView *child_path = append_to_path(ctx -> currentDir, selection);
+    if (!(is_directory(child_path) || is_file(child_path))) {
+        sv_free(child_path);
+        return;
+    }
+    mark_for_copy(ctx, child_path);
+}
+
+static void mark_selected_for_cut(AppContext *ctx, const StringView *selection) {
+    StringView *child_path = append_to_path(ctx -> currentDir, selection);
+    if (!(is_directory(child_path) || is_file(child_path))) {
+        sv_free(child_path);
+        return;
+    }
+    mark_for_cut(ctx, child_path);
 }
 
 static void scroll_to_selection(AppContext *ctx) {
@@ -140,15 +170,33 @@ void main_menu_handle_interaction(int input, AppContext *ctx) {
     }
     else if (input == KEY_RIGHT || input == 'l') {
         if (!ctx -> currentDirContent) return;
-        void *child = array_get_element(ctx -> currentDirContent, ctx -> selectionIndex);
-        if (!child) return;
-        open_item(ctx, *(StringView **)child);
+        void *selection = array_get_element(ctx -> currentDirContent, ctx -> selectionIndex);
+        if (!selection) return;
+        open_item(ctx, *(StringView **)selection);
     }
     else if (input == '\n') {
         ctx -> extraContext = pm_context_init();
         ctx -> uiDrawer = path_menu_draw;
         ctx -> interactionHandler = path_menu_handle_interaction;
         curs_set(1);
+    }
+    else if (input == 'c') {
+        if (!ctx -> currentDirContent) return;
+        void *selection = array_get_element(ctx -> currentDirContent, ctx -> selectionIndex);
+        if (!selection) return;
+        mark_selected_for_copy(ctx, *(StringView **)selection);
+    }
+    else if (input == 'x') {
+        if (!ctx -> currentDirContent) return;
+        void *selection = array_get_element(ctx -> currentDirContent, ctx -> selectionIndex);
+        if (!selection) return;
+        mark_selected_for_cut(ctx, *(StringView **)selection);
+    }
+    else if (input == 'v') {
+
+    }
+    else if (input == 'z') {
+        clear_marked(ctx);
     }
     else if (input == 'q') {
         ctx -> running = 0;

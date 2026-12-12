@@ -43,7 +43,10 @@ Array *list_directory_content(const StringView *dir) {
 int is_directory(const StringView *dir) {
     struct stat path_stat;
     char *path = sv_to_c_str(dir);
-    if (stat(path, &path_stat)) return 0;
+    if (stat(path, &path_stat)) {
+        free(path);
+        return 0;
+    }
     const int isDir = S_ISDIR(path_stat.st_mode);
     free(path);
     return isDir;
@@ -51,8 +54,12 @@ int is_directory(const StringView *dir) {
 int is_file(const StringView *dir) {
     struct stat path_stat;
     char *path = sv_to_c_str(dir);
-    if (stat(path, &path_stat)) return 0;
+    if (stat(path, &path_stat)) {
+        free(path);
+        return 0;
+    }
     const int isFile = S_ISREG(path_stat.st_mode);
+    free(path);
     return isFile;
 }
 
