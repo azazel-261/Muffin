@@ -9,7 +9,7 @@
 #include <sys/stat.h>
 
 int is_valid_path_character(const int c) {
-    return c > 32 && c < 127;
+    return c >= 32 && c < 127;
 }
 
 Array *list_directory_content(const StringView *dir) {
@@ -68,8 +68,8 @@ StringView *get_parent_dir(const StringView *current) {
 }
 StringView *append_to_path(const StringView *current, const StringView *child) {
     StringView *path = current -> data[current -> len - 1] != '/'
-    ? sv_concat_c_str(current, "/")
-    : sv_concat_c_str(current, "");
+    ? sv_concat_c_str_right(current, "/")
+    : sv_concat_c_str_right(current, "");
     StringView *childDir = sv_concat(path, child);
 
     sv_free(path);

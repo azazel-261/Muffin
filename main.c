@@ -1,7 +1,6 @@
 #include <ncurses.h>
 
 #include "context.h"
-#include "main_menu.h"
 
 int main() {
     AppContext *ctx = context_init();

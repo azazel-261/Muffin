@@ -27,11 +27,6 @@ void path_menu_handle_interaction(const int input, AppContext *ctx) {
         inputPath -> data = malloc(sizeof(char) * inputPath -> len);
         memcpy(inputPath -> data, pm_ctx -> path -> items, inputPath -> len);
 
-        /*if (!is_directory(newPath)) {
-            sv_free(newPath);
-            newPath = sv_from_c_str("/");
-        }*/
-
         sv_free(ctx -> currentDir);
         ctx -> currentDir = inputPath;
         pm_context_free(pm_ctx);
@@ -60,11 +55,22 @@ void path_menu_handle_interaction(const int input, AppContext *ctx) {
         array_push_element(pm_ctx -> path, &input);
     }
 }
+
 void path_menu_draw(AppContext *ctx) {
     const PathMenuContext *pm_ctx = ctx -> extraContext;
     wborder(stdscr, '|', '|', '-', '-', '+', '+', '+', '+');
-    mvprintw(1, 1, "%.*s", (int)pm_ctx -> path -> count, (char *)pm_ctx -> path -> items);
+    StringView *inputPath = sv_empty();
+    int screenWidth = getmaxx(stdscr);
 
+    inputPath -> len = pm_ctx -> path -> count;
+    inputPath -> data = malloc(sizeof(char) * inputPath -> len);
+    memcpy(inputPath -> data, pm_ctx -> path -> items, inputPath -> len);
+
+    StringView *inputPathTruncated = sv_truncate_left(inputPath, screenWidth - HORIZONTAL_VIEWPORT_DIFF - 1, "...");
+    mvprintw(1, 1, ""SV_FMT"", SV_ARGS(inputPathTruncated));
+
+    sv_free(inputPath);
+    sv_free(inputPathTruncated);
 
     int x, y;
     getmaxyx(stdscr, y, x);
@@ -72,5 +78,5 @@ void path_menu_draw(AppContext *ctx) {
     mvwhline(stdscr, 2, VIEWPORT_LEFT_PADDING, '-', x - HORIZONTAL_VIEWPORT_DIFF);
 
     // Leave this at the very end to display the typing indicator properly
-    move(1, (int)pm_ctx -> path -> count + 1);
+    move(1, (int)pm_ctx -> path -> count + 1 <= screenWidth - 2 ? (int)pm_ctx -> path -> count + 1 : screenWidth - 2);
 }

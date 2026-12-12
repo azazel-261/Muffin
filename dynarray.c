@@ -60,3 +60,23 @@ void array_pop_element(Array *array) {
     if (!array || !array -> count) return;
     array -> count--;
 }
+
+void array_insert_element(Array *array, const void *value, int index) {
+    if (!array || !value) return;
+    if (array -> count < index) {
+        index = (int)array -> count;
+    }
+    if (index < 0) {
+        index = 0;
+    }
+
+    if (array -> count >= array -> capacity) {
+        array_expand(array, array -> count - array -> capacity + 5);
+    }
+
+    memmove((char *)array -> items + (index + 1) * array -> item_size,
+        (char *)array -> items + index * array -> item_size,
+        (array -> count - index) * array -> item_size);
+    memcpy((char *)array -> items + index * array -> item_size, value, array -> item_size);
+    array -> count++;
+}

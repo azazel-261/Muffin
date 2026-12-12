@@ -17,6 +17,7 @@ void array_expand(Array *array, size_t space);
 
 void *array_get_element(Array *array, int index);
 void array_push_element(Array *array, const void *value);
+void array_insert_element(Array *array, const void *value, int index);
 void array_pop_element(Array *array);
 
 #endif

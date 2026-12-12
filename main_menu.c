@@ -4,6 +4,7 @@
 #include <ncurses.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 
 #include "dynarray.h"
 #include "files.h"
@@ -11,10 +12,12 @@
 
 void main_menu_draw(AppContext *ctx) {
     wborder(stdscr, '|', '|', '-', '-', '+', '+', '+', '+');
-    mvprintw(1, 1, ""SV_FMT"", SV_ARGS(ctx -> currentDir));
-
     int x, y;
     getmaxyx(stdscr, y, x);
+
+    StringView *currentDirTrunc = sv_truncate_left(ctx -> currentDir, x - HORIZONTAL_VIEWPORT_DIFF, "...");
+    mvprintw(1, 1, ""SV_FMT"", SV_ARGS(currentDirTrunc));
+    sv_free(currentDirTrunc);
 
     mvwhline(stdscr, 2, VIEWPORT_LEFT_PADDING, '-', x - HORIZONTAL_VIEWPORT_DIFF);
 
@@ -26,7 +29,7 @@ void main_menu_draw(AppContext *ctx) {
         }
         for (int i = 0; i < items -> count && i + VERTICAL_VIEWPORT_DIFF < y; ++i) {
             int index = i + ctx -> scrollOffset;
-            StringView *item_sv = *(StringView **)array_get_element(items, index);
+            StringView *item_sv = sv_truncate_right(*(StringView **)array_get_element(items, index), x - HORIZONTAL_VIEWPORT_DIFF, "...");
             StringView *abs_path = append_to_path(ctx -> currentDir, item_sv);
             char *dir_str = sv_to_c_str(item_sv);
             if (is_file(abs_path)) {
@@ -42,7 +45,22 @@ void main_menu_draw(AppContext *ctx) {
             sv_free(abs_path);
         }
     } else {
-        mvprintw(3, 1, "Failed to open directory");
+        switch (errno) {
+            case EACCES:
+                mvprintw(3, 1, "Failed to open directory: permission denied");
+                break;
+            case ENOENT:
+                mvprintw(3, 1, "Failed to open directory: not found");
+                break;
+            case ENOTDIR:
+                mvprintw(3, 1, "Failed to open directory: not a directory");
+                break;
+            default:
+                char error[256];
+                sprintf(error, "Failed to open directory, error code: %d", errno);
+                mvprintw(3, 1, error);
+                break;
+        }
     }
 }
 
