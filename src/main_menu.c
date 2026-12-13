@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#include <stdint.h>
 
 #include "include/dynarray.h"
 #include "include/files.h"
@@ -30,6 +31,16 @@ void mm_context_free(MainMenuContext *ctx) {
         array_free(ctx -> currentDirContent);
     }
     free(ctx);
+}
+
+static void mm_refresh_directory_content(MainMenuContext *ctx) {
+    if (ctx -> currentDirContent) {
+        for (int i = 0; i < ctx -> currentDirContent -> count; ++i) {
+            sv_free(*(StringView **)array_get_element(ctx -> currentDirContent, i));
+        }
+        array_free(ctx -> currentDirContent);
+    }
+    ctx -> currentDirContent = list_directory_content(ctx -> currentDir);
 }
 
 void main_menu_draw(AppContext *ctx) {
@@ -66,8 +77,13 @@ void main_menu_draw(AppContext *ctx) {
         for (int i = 0; i < items -> count && i + VERTICAL_VIEWPORT_DIFF < y; ++i) {
             int index = i + mm_ctx -> scrollOffset;
             StringView *item_sv = *(StringView **)array_get_element(items, index);
+            int marked = 0;
+            if (mm_ctx -> markedForDeletion && !sv_cmp(mm_ctx -> markedForDeletion, item_sv)) {
+                item_sv = sv_concat_c_str_left("!", item_sv);
+                marked = 1;
+            }
             StringView *abs_path = append_to_path(mm_ctx -> currentDir, item_sv);
-            StringView *item_sv_trunc = sv_truncate_left(item_sv, x - HORIZONTAL_VIEWPORT_DIFF, "...");
+            StringView *item_sv_trunc = sv_truncate_right(item_sv, x - HORIZONTAL_VIEWPORT_DIFF, "...");
             char *dir_str = sv_to_c_str(item_sv);
             if (is_file(abs_path)) {
                 attron(COLOR_PAIR(2));
@@ -81,6 +97,7 @@ void main_menu_draw(AppContext *ctx) {
             free(dir_str);
             sv_free(abs_path);
             sv_free(item_sv_trunc);
+            if (marked) sv_free(item_sv);
         }
     } else {
         switch (errno) {
@@ -107,14 +124,7 @@ static void go_to_parent(AppContext *ctx) {
     sv_free(mm_ctx -> currentDir);
     mm_ctx -> currentDir = parent;
 
-    if (mm_ctx -> currentDirContent) {
-        for (int i = 0; i < mm_ctx -> currentDirContent -> count; ++i) {
-            sv_free(*(StringView **)array_get_element(mm_ctx -> currentDirContent, i));
-        }
-        array_free(mm_ctx -> currentDirContent);
-    }
-
-    mm_ctx -> currentDirContent = list_directory_content(mm_ctx -> currentDir);
+    mm_refresh_directory_content(mm_ctx);
     mm_ctx -> selectionIndex = 0;
     mm_ctx -> scrollOffset = 0;
 }
@@ -126,20 +136,17 @@ static void open_item(AppContext *ctx, const StringView *selection) {
     if (is_directory(child_path)) {
         sv_free(mm_ctx -> currentDir);
         mm_ctx -> currentDir = child_path;
-        for (int i = 0; i < mm_ctx -> currentDirContent -> count; ++i) {
-            sv_free(*(StringView **)array_get_element(mm_ctx -> currentDirContent, i));
-        }
-        array_free(mm_ctx -> currentDirContent);
 
-        mm_ctx -> currentDirContent = list_directory_content(mm_ctx -> currentDir);
+        mm_refresh_directory_content(mm_ctx);
+
         mm_ctx -> selectionIndex = 0;
         mm_ctx -> scrollOffset = 0;
         return;
     }
     if (is_file(child_path)) {
-        char *cmd = malloc(strlen("xdg-open  &> /dev/null") + child_path -> len + 1);
-        sprintf(cmd, "xdg-open "SV_FMT" &> /dev/null", SV_ARGS(child_path));
-        int res = system(cmd);
+        char cmd[child_path -> len + 64];
+        sprintf(cmd, "xdg-open \""SV_FMT"\" &> /dev/null", SV_ARGS(child_path));
+        system(cmd);
     }
     sv_free(child_path);
 }
@@ -166,6 +173,19 @@ static void mark_selected_for_cut(AppContext *ctx, const StringView *selection) 
     mark_for_cut(ctx, child_path);
 }
 
+static void delete_selected(const AppContext *ctx, StringView *selection) {
+    if (!selection) return;
+    MainMenuContext *mm_ctx = ctx -> extraContext.ptr.mm_ctx;
+    StringView *child_path = append_to_path(mm_ctx -> currentDir, selection);
+
+    char command[child_path -> len + 64];
+    sprintf(command, "rm -r \""SV_FMT"\" &> /dev/null", SV_ARGS(child_path));
+    system(command);
+
+    mm_refresh_directory_content(ctx -> extraContext.ptr.mm_ctx);
+    sv_free(child_path);
+}
+
 static void scroll_to_selection(AppContext *ctx) {
     MainMenuContext *mm_ctx = ctx -> extraContext.ptr.mm_ctx;
 
@@ -188,57 +208,90 @@ void main_menu_handle_interaction(int input, AppContext *ctx) {
         printf("FATAL: application context is lost\n");
         exit(-1);
     }
-    if (input == KEY_UP || input == 'k') {
-        if (!mm_ctx -> currentDirContent || !mm_ctx -> currentDirContent -> count) return;
-        mm_ctx -> selectionIndex -= 1;
-        mm_ctx -> selectionIndex %= (int)mm_ctx -> currentDirContent -> count;
-        if (mm_ctx -> selectionIndex < 0) mm_ctx -> selectionIndex = mm_ctx -> currentDirContent -> count - 1;
-        scroll_to_selection(ctx);
+    if (input != 'd' && mm_ctx -> markedForDeletion) {
+        mm_ctx -> markedForDeletion = NULL;
     }
-    else if (input == KEY_DOWN || input == 'j') {
-        if (!mm_ctx -> currentDirContent || !mm_ctx -> currentDirContent -> count) return;
-        mm_ctx -> selectionIndex += 1;
-        mm_ctx -> selectionIndex %= (int)mm_ctx -> currentDirContent -> count;
-        scroll_to_selection(ctx);
-    }
-    else if (input == KEY_LEFT || input == 'h') {
-        go_to_parent(ctx);
-    }
-    else if (input == KEY_RIGHT || input == 'l') {
-        if (!mm_ctx -> currentDirContent) return;
-        void *selection = array_get_element(mm_ctx -> currentDirContent, mm_ctx -> selectionIndex);
-        if (!selection) return;
-        open_item(ctx, *(StringView **)selection);
-    }
-    else if (input == '\n') {
-        extra_context_clear(&ctx -> extraContext);
-        ctx -> extraContext.type = PATH_MENU_CONTEXT;
-        ctx -> extraContext.ptr.pm_ctx = pm_context_init();
 
-        ctx -> uiDrawer = path_menu_draw;
-        ctx -> interactionHandler = path_menu_handle_interaction;
+    switch (input) {
+        case KEY_UP:
+        case 'k': {
+            if (!mm_ctx -> currentDirContent || !mm_ctx -> currentDirContent -> count) return;
+            mm_ctx -> selectionIndex -= 1;
+            mm_ctx -> selectionIndex %= (int)mm_ctx -> currentDirContent -> count;
+            if (mm_ctx -> selectionIndex < 0) mm_ctx -> selectionIndex = mm_ctx -> currentDirContent -> count - 1;
+            scroll_to_selection(ctx);
+        } break;
 
-        curs_set(1);
-    }
-    else if (input == 'c') {
-        if (!mm_ctx -> currentDirContent) return;
-        void *selection = array_get_element(mm_ctx -> currentDirContent, mm_ctx -> selectionIndex);
-        if (!selection) return;
-        mark_selected_for_copy(ctx, *(StringView **)selection);
-    }
-    else if (input == 'x') {
-        if (!mm_ctx -> currentDirContent) return;
-        void *selection = array_get_element(mm_ctx -> currentDirContent, mm_ctx -> selectionIndex);
-        if (!selection) return;
-        mark_selected_for_cut(ctx, *(StringView **)selection);
-    }
-    else if (input == 'v') {
+        case KEY_DOWN:
+        case 'j': {
+            if (!mm_ctx -> currentDirContent || !mm_ctx -> currentDirContent -> count) return;
+            mm_ctx -> selectionIndex += 1;
+            mm_ctx -> selectionIndex %= (int)mm_ctx -> currentDirContent -> count;
+            scroll_to_selection(ctx);
+        } break;
 
-    }
-    else if (input == 'z') {
-        clear_marked(ctx);
-    }
-    else if (input == 'q') {
-        ctx -> running = 0;
+        case KEY_LEFT:
+        case 'h': {
+            go_to_parent(ctx);
+        } break;
+
+        case KEY_RIGHT:
+        case 'l': {
+            if (!mm_ctx -> currentDirContent) return;
+            void *selection = array_get_element(mm_ctx -> currentDirContent, mm_ctx -> selectionIndex);
+            if (!selection) return;
+            open_item(ctx, *(StringView **)selection);
+        } break;
+
+        case '\n': {
+            extra_context_clear(&ctx -> extraContext);
+            ctx -> extraContext.type = PATH_MENU_CONTEXT;
+            ctx -> extraContext.ptr.pm_ctx = pm_context_init();
+
+            ctx -> uiDrawer = path_menu_draw;
+            ctx -> interactionHandler = path_menu_handle_interaction;
+
+            curs_set(1);
+        } break;
+
+        case 'd': {
+            if (mm_ctx -> markedForDeletion) {
+                delete_selected(ctx, mm_ctx -> markedForDeletion);
+                mm_ctx -> markedForDeletion = NULL;
+            } else {
+                if (!mm_ctx -> currentDirContent) return;
+                void *selection = array_get_element(mm_ctx -> currentDirContent, mm_ctx -> selectionIndex);
+                if (!selection) return;
+                mm_ctx -> markedForDeletion = *(StringView **)selection;
+            }
+        } break;
+
+        case 'c': {
+            if (!mm_ctx -> currentDirContent) return;
+            void *selection = array_get_element(mm_ctx -> currentDirContent, mm_ctx -> selectionIndex);
+            if (!selection) return;
+            mark_selected_for_copy(ctx, *(StringView **)selection);
+        } break;
+
+        case 'x': {
+            if (!mm_ctx -> currentDirContent) return;
+            void *selection = array_get_element(mm_ctx -> currentDirContent, mm_ctx -> selectionIndex);
+            if (!selection) return;
+            mark_selected_for_cut(ctx, *(StringView **)selection);
+        } break;
+
+        case 'v': {
+            paste_marked(ctx, mm_ctx -> currentDir);
+            mm_refresh_directory_content(ctx -> extraContext.ptr.mm_ctx);
+        } break;
+
+        case 'z': {
+            clear_marked(ctx);
+        } break;
+
+        case 'q': {
+            ctx -> running = 0;
+        } break;
+        default: break;
     }
 }

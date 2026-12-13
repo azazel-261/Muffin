@@ -39,15 +39,17 @@ void context_free(AppContext *ctx) {
 }
 
 void extra_context_clear(ExtraAppContext *e_ctx) {
+    if (!e_ctx) return;
+
     switch (e_ctx -> type) {
-        case NONE: return;
         case MAIN_MENU_CONTEXT: {
-            pm_context_free(e_ctx -> ptr.pm_ctx);
+            mm_context_free(e_ctx -> ptr.mm_ctx);
         } break;
         case PATH_MENU_CONTEXT: {
-            mm_context_free(e_ctx -> ptr.mm_ctx);
+            pm_context_free(e_ctx -> ptr.pm_ctx);
         } break;
         default: break;
     }
+
     memset(e_ctx, 0, sizeof(ExtraAppContext));
 }

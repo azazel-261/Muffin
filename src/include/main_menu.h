@@ -10,6 +10,8 @@ typedef struct MainMenuContext {
     // Array of stringViews
     Array *currentDirContent;
 
+    StringView *markedForDeletion;
+
     int selectionIndex;
     int scrollOffset;
 } MainMenuContext;

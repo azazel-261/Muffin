@@ -7,7 +7,7 @@
 void mark_for_copy(const AppContext *ctx, StringView *file);
 void mark_for_cut(const AppContext *ctx, StringView *file);
 
-void paste_marked(AppContext *ctx, StringView *dest);
+void paste_marked(const AppContext *ctx, const StringView *dest);
 
 void clear_marked(const AppContext *ctx);
 
