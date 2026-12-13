@@ -10,6 +10,14 @@
 - Can delete files 
 - Allows you quickly enter your own desired path instead of navigating to it via directories
 ###### *this behavior depends on xdg-open
+
+## Why did i do it?
+~~Cause i hate myself enough to code in C~~
+
+In all seriousness, i really wanted to make something using C, to get a closer feel for memory management, that even C++ (my main language) doesn't really give you, and interfacing with the system and the hardware much closer than some other languages ever allow you to
+
+It was a very cool experience, well worth it in my opinion 
+
 ## Setup / Installation
 ### Prerequisites: 
 Regardless of whether you want to get the executable or build it yourself, you're going to need the ncurses and form dynamic libraries 
