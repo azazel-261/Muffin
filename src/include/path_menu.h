@@ -4,7 +4,7 @@
 #include "dynarray.h"
 #include "context.h"
 
-typedef struct {
+typedef struct PathMenuContext {
     // Array of chars for being able to enter the path
     Array *path;
 } PathMenuContext;

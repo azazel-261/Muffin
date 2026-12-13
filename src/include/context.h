@@ -2,29 +2,40 @@
 #define MUFFIN_CONTEXT_H
 
 #include "dynarray.h"
-#include "stringview.h"
+
+typedef enum {
+    NONE = 0,
+    MAIN_MENU_CONTEXT,
+    PATH_MENU_CONTEXT
+} ExtraContextType;
+
+typedef union {
+    struct MainMenuContext *mm_ctx;
+    struct PathMenuContext *pm_ctx;
+} ExtraContextPtr;
+
+typedef struct {
+    ExtraContextType type;
+    ExtraContextPtr ptr;
+} ExtraAppContext;
 
 typedef struct AppContext {
-    StringView *currentDir;
-    // Array of stringViews
-    Array *currentDirContent;
+    void (*interactionHandler)(int, struct AppContext *);
+    void (*uiDrawer)(struct AppContext *);
 
     // Array of stringViews
     Array *markedForCopy;
     // Array of stringViews
     Array *markedForCut;
 
-    void (*interactionHandler)(int, struct AppContext *);
-    void (*uiDrawer)(struct AppContext *);
+    ExtraAppContext extraContext;
 
-    void *extraContext;
-
-    int selectionIndex;
-    int scrollOffset;
     int running;
 } AppContext;
 
 AppContext *context_init();
 void context_free(AppContext *ctx);
+
+void extra_context_clear(ExtraAppContext *e_ctx);
 
 #endif

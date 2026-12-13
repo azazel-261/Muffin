@@ -20,7 +20,8 @@ void pm_context_free(PathMenuContext *ctx) {
 }
 
 void path_menu_handle_interaction(const int input, AppContext *ctx) {
-    PathMenuContext *pm_ctx = ctx -> extraContext;
+    PathMenuContext *pm_ctx = ctx -> extraContext.ptr.pm_ctx;
+
     if (input == '\n') {
         StringView *inputPath = sv_empty();
 
@@ -28,19 +29,16 @@ void path_menu_handle_interaction(const int input, AppContext *ctx) {
         inputPath -> data = malloc(sizeof(char) * inputPath -> len);
         memcpy(inputPath -> data, pm_ctx -> path -> items, inputPath -> len);
 
-        sv_free(ctx -> currentDir);
-        ctx -> currentDir = inputPath;
-        pm_context_free(pm_ctx);
+        MainMenuContext *mm_ctx = mm_context_init();
 
-        if (ctx -> currentDirContent) {
-            for (int i = 0; i < ctx -> currentDirContent -> count; ++i) {
-                sv_free(*(StringView **)array_get_element(ctx -> currentDirContent, i));
-            }
-            array_free(ctx -> currentDirContent);
-        }
-        ctx -> currentDirContent = list_directory_content(ctx -> currentDir);
+        mm_ctx -> currentDir = inputPath;
+        extra_context_clear(&ctx -> extraContext);
 
-        ctx -> extraContext = NULL;
+        mm_ctx -> currentDirContent = list_directory_content(mm_ctx -> currentDir);
+
+        ctx -> extraContext.type = MAIN_MENU_CONTEXT;
+        ctx -> extraContext.ptr.mm_ctx = mm_ctx;
+
         ctx -> uiDrawer = main_menu_draw;
         ctx -> interactionHandler = main_menu_handle_interaction;
 
@@ -58,7 +56,8 @@ void path_menu_handle_interaction(const int input, AppContext *ctx) {
 }
 
 void path_menu_draw(AppContext *ctx) {
-    const PathMenuContext *pm_ctx = ctx -> extraContext;
+    const PathMenuContext *pm_ctx = ctx -> extraContext.ptr.pm_ctx;
+
     wborder(stdscr, '|', '|', '-', '-', '+', '+', '+', '+');
     StringView *inputPath = sv_empty();
     int screenWidth = getmaxx(stdscr);
