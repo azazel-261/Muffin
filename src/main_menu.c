@@ -4,7 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
-#include <stdint.h>
+
+#define VIEWPORT_BOTTOM_PADDING_OVERRIDE
+#define VIEWPORT_BOTTOM_PADDING 3
 
 #include "include/dynarray.h"
 #include "include/files.h"
@@ -13,6 +15,7 @@
 #include "include/file_manager.h"
 #include "include/ui.h"
 #include "include/context.h"
+#include "include/help_menu.h"
 
 MainMenuContext * mm_context_init() {
     MainMenuContext *ctx = malloc(sizeof(MainMenuContext));
@@ -281,12 +284,18 @@ void main_menu_handle_interaction(int input, AppContext *ctx) {
         } break;
 
         case 'v': {
+            if (!is_directory(mm_ctx -> currentDir)) break;
             paste_marked(ctx, mm_ctx -> currentDir);
             mm_refresh_directory_content(ctx -> extraContext.ptr.mm_ctx);
         } break;
 
         case 'z': {
             clear_marked(ctx);
+        } break;
+
+        case '?': {
+            ctx -> uiDrawer = help_menu_draw;
+            ctx -> interactionHandler = help_menu_handle_interaction;
         } break;
 
         case 'q': {

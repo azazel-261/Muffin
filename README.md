@@ -1,10 +1,14 @@
 # Muffin, a small TUI file explorer written in C
 ![preview](readme-resources/preview.png)
+# THIS IS THE V2 README! TERRA REVIEWERS LOOKING FOR V1 YOU CAN FIND IT [HERE](https://github.com/azazel-261/Muffin/tree/v1)
 ## What can it do? 
 - Go through your files and folders (obviously)
 - Do so either with arrow keys OR HJKL if you hate yourself 
-- Automatically highlights directories so you can  distinguish them easily from files
+- Automatically highlights files so you can  distinguish them easily from files
 - Can open files for you*
+- Can copy, cut, and paste files anywhere you want 'em
+- Can delete files 
+- Allows you quickly enter your own desired path instead of navigating to it via directories
 ###### *this behavior depends on xdg-open
 ## Setup / Installation
 ### Prerequisites: 
@@ -47,6 +51,20 @@ Use **Up** and **Down** arrow keys (Or **K** and **J** respectively) to go up an
 Press **Left** arrow (or **H**) to go to the parent directory
 
 Press **Right** arrow (or **L**) to open the selected directory or file
+
+Press **Enter** to start entering an arbitrary path to open. Press again to open the directory you entered. If the directory wasn't found, press **Left** (or **H**) to return to root directory
+
+### Managing files
+
+Press **C** to mark a file for copying or **X** to mark a file for moving
+
+Press **Z** to unmark all marked files
+
+Press **V** to move all files marked for moving and copy all files marked for copying into the current directory  
+
+### Misc
+
+Press **?** to open a help menu that displays these keybinds
 
 Finally, press **Q** to exit the app
 

@@ -1,1 +1,11 @@
-add_executable(Muffin main.c context.c stringview.c main_menu.c dynarray.c files.c path_menu.c file_manager.c)
+add_executable(Muffin
+    main.c
+    context.c
+    stringview.c
+    main_menu.c
+    dynarray.c
+    files.c
+    path_menu.c
+    file_manager.c
+    help_menu.c
+)

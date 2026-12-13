@@ -5,6 +5,7 @@
 #include "include/files.h"
 #include "include/main_menu.h"
 #include "include/stringview.h"
+#include "include/help_menu.h"
 
 int main() {
     AppContext *ctx = context_init();
@@ -38,7 +39,7 @@ int main() {
     while (ctx -> running) {
         erase();
         ctx -> uiDrawer(ctx);
-        int input = wgetch(stdscr);
+        int input = getch();
         ctx -> interactionHandler(input, ctx);
     }
 
